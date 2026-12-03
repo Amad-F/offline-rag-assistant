@@ -1,0 +1,165 @@
+# Offline RAG Assistant
+
+[![CI](https://github.com/Amad-F/offline-rag-assistant/actions/workflows/ci.yml/badge.svg)](https://github.com/Amad-F/offline-rag-assistant/actions/workflows/ci.yml)
+![Python](https://img.shields.io/badge/python-3.10%2B-blue)
+![License](https://img.shields.io/badge/license-MIT-green)
+
+A document Q&A assistant that runs entirely on a normal office laptop: no GPU, no cloud API, no data leaving the building. You point it at a folder of policies, reports and slide decks, and it answers questions with the exact figures and tells you which file they came from.
+
+![The chat page](docs/chat.png)
+
+<sub>The chat page with the bundled sample documents (example answer). Answers stream in as they're generated, and the passages behind each answer can be expanded underneath it.</sub>
+
+## Background
+
+I built this at atomcamp after spending two days shadowing the senior leadership team of a large public children's hospital in Lahore. A lot of their day went on looking things up: procurement thresholds, HR rules, what the governing act says about a committee, the state of a building. The information existed, but it was spread across Word files and PDFs that nobody had time to search.
+
+The constraints shaped every decision:
+
+- **Their laptops had 8 GB of RAM and integrated graphics.** That rules out most open models and anything that loads a large embedding model.
+- **Hospital records can't go to a third-party API.** Everything, including the language model, has to run locally.
+- **It had to be easy to start.** A one-click launcher on Windows, or one `docker compose up`.
+
+The real hospital documents are not in this repo. `sample_data/` contains four fictional policy documents for an invented hospital so you can try it straight away.
+
+## How it works
+
+```mermaid
+flowchart LR
+    A[Documents<br/>docx / pdf / pptx / txt / md] --> B[Extract text<br/>incl. Word tables]
+    B --> C[Chunk<br/>800 chars, 120 overlap]
+    C --> D[Embed<br/>all-MiniLM-L6-v2]
+    D --> E[(LanceDB<br/>on disk)]
+    Q[Question] --> V[Vector search]
+    Q --> K[BM25 keyword search]
+    E --> V
+    C --> K
+    V --> F[Reciprocal rank fusion]
+    K --> F
+    F --> P[Top 4 passages + prompt]
+    P --> L[Phi-4 Mini via Ollama]
+    L --> R[Answer + source file]
+```
+
+A few details that took some iteration:
+
+- **Hybrid retrieval.** Embeddings handle paraphrased questions well ("how long is maternity leave?") but are unreliable on exact tokens like "3,000,000", committee names or clause numbers, which are exactly what managers ask about. BM25 is the opposite. The assistant runs both and merges the rankings with reciprocal rank fusion, so neither weakness decides the answer.
+- **Incremental indexing.** Re-embedding every document on each upload would be slow on a CPU-only laptop. The indexer compares file modification times and only embeds new or changed files; chunks from deleted files are dropped. Uploads are indexed in the background, and an upload that arrives mid-run triggers another pass so nothing is missed.
+- **Streaming answers.** On a CPU a full answer takes a while to generate, but the first words are ready within seconds. The backend streams tokens from Ollama to the browser as newline-delimited JSON, so the answer appears as it's written. The retrieved passages are sent first and can be expanded under each answer, so you can check exactly what the model was given.
+- **Small models on purpose.** `all-MiniLM-L6-v2` (about 90 MB) for embeddings and Phi-4 Mini (about 2.5 GB, quantised) for generation fit in 8 GB alongside Windows and a browser.
+- **Answer only from the documents.** The system prompt separates greetings, off-topic questions, questions the documents don't cover (it says so instead of guessing) and answerable questions (direct answer plus the source file).
+- **Nothing loads from the internet.** The chat page is a single HTML file with its own CSS and inline SVG icons (no CDN fonts, frameworks or icon sets), and the Docker image bakes in the embedding model, so the whole thing works on an air-gapped machine once the Ollama model has been pulled.
+- **Word tables are indexed.** Thresholds and approval limits usually live in tables, which naive `.docx` parsing skips.
+
+## Running it
+
+You need [Ollama](https://ollama.com/download) installed for the local model.
+
+### Windows (one click)
+
+Double-click `launch.bat`. The first run creates a virtual environment, installs dependencies, downloads Phi-4 Mini, indexes `sample_data/` and opens the chat page at http://localhost:8000.
+
+### Manually
+
+```bash
+python -m venv .venv
+source .venv/bin/activate            # Windows: .venv\Scripts\activate
+pip install torch --index-url https://download.pytorch.org/whl/cpu
+pip install -r requirements.txt
+
+ollama pull phi4-mini
+python -m app.indexer                # builds ./vector_db from ./sample_data (optional: the server also does this on first start)
+uvicorn app.server:app --port 8000   # then open http://localhost:8000
+```
+
+To use your own documents, set `DATA_DIR` (see `.env.example`) or upload files from the sidebar in the chat page. All settings, including the model names, chunk size and number of passages, are environment variables.
+
+### Docker
+
+```bash
+docker compose up --build
+```
+
+This starts Ollama, pulls the model once into a volume, builds the app with the embedding model baked into the image, indexes the sample documents and serves the UI on port 8000. Change the volume in `docker-compose.yml` to point at your own folder.
+
+## API
+
+| Method | Path | Description |
+|---|---|---|
+| `GET` | `/` | Chat page |
+| `POST` | `/ask/stream` | Same request as `/ask`; streams newline-delimited JSON: the retrieved passages first, then the answer token by token, then the time taken |
+| `POST` | `/ask` | `{"prompt": "...", "history": [...]}` → the whole answer at once, with source files, retrieved passages and time taken |
+| `POST` | `/upload` | Multipart file upload; the file is saved to `DATA_DIR` and indexed in the background |
+| `GET` | `/indexing-status` | Progress of the current indexing run |
+| `GET` | `/documents` | Files currently in the index |
+| `GET` | `/health` | Model names and number of indexed chunks |
+
+Interactive docs are at `/docs` while the server is running. The API allows cross-origin requests (configurable with `CORS_ORIGINS`), so the chat page can also be embedded in a dashboard, which was part of the original brief.
+
+## Evaluating retrieval
+
+`eval/questions.jsonl` has 30 questions about the sample documents, each with the file and a short phrase the correct passage must contain. Counting a hit only when the retrieved chunk contains the answer phrase is much stricter than "found the right document", which would be meaningless with four files.
+
+```bash
+python -m eval.run_eval                  # keyword vs vector vs hybrid, top 4
+python -m eval.run_eval --show-misses    # list the questions each mode got wrong
+python -m eval.run_eval --modes keyword  # no model download needed
+```
+
+It reports hit@1, hit@k and mean reciprocal rank for each mode as a Markdown table. The keyword-only run also runs in CI, so a change that breaks chunking or tokenisation fails the build. Its current result on the sample set (30 questions, 32 chunks, top 4):
+
+| Retrieval | hit@1 | hit@4 | MRR |
+|---|---|---|---|
+| BM25 only | 93% | 100% | 0.96 |
+
+The vector and hybrid rows need the embedding model, so they come from running the full command locally.
+
+## Project layout
+
+```
+app/
+  config.py      settings from environment variables
+  loaders.py     text extraction for docx (including tables), pdf, pptx, txt, md
+  chunking.py    recursive character splitter
+  indexer.py     incremental embedding into LanceDB
+  retrieval.py   BM25 and reciprocal rank fusion (pure Python)
+  search.py      hybrid retriever used by the API
+  prompts.py     system prompt and message assembly
+  llm.py         Ollama calls: streaming and non-streaming, with retries
+  server.py      FastAPI app
+  static/        chat UI (one self-contained HTML file, no external assets)
+eval/            retrieval test set and evaluation script
+sample_data/     fictional documents for trying it out
+tests/           unit tests (no model download needed)
+```
+
+## Tests
+
+```bash
+pip install -r requirements-dev.txt
+ruff check .
+pytest
+```
+
+41 tests, all passing. They need no embedding model or Ollama, so they run in under a second and on every push:
+
+| File | Tests | Covers |
+|---|---|---|
+| `test_utils.py` | 13 | upload filename sanitising, including `../` and Windows path tricks |
+| `test_chunking.py` | 9 | size limits, overlap, nothing lost, very long words, bad arguments |
+| `test_retrieval.py` | 7 | tokenising, BM25 ranking, reciprocal rank fusion |
+| `test_llm.py` | 5 | streaming order, retries before the first token, clear errors when Ollama is down |
+| `test_prompts.py` | 4 | context labelling, history trimming, dropping injected system messages |
+| `test_loaders.py` | 3 | Markdown, text and Word files (including tables), broken files |
+
+The API itself (auto-indexing on first start, uploads during an indexing run, the streaming endpoint, the chat page) was tested end to end in a browser with stand-in models.
+
+## Limitations and next steps
+
+- Scanned PDFs have no text layer and are skipped; adding OCR would cover them but costs a lot of RAM.
+- BM25 is rebuilt in memory after each indexing run. That's instant for a few thousand chunks but wouldn't scale to a whole document archive without a persistent full-text index.
+- Small local models are less reliable than large hosted ones at following formatting instructions. `LLM_MODEL` can point at any larger Ollama model if the hardware allows it.
+
+## License
+
+MIT

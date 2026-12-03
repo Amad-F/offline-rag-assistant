@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Leadership Assistant</title>
+<!-- Everything (styles, icons, script) is in this one file, so the page works with no internet connection. -->
+<style>
+    :root {
+        --teal: #0d9488; --teal-dark: #0f766e; --teal-soft: #ccfbf1;
+        --ink: #1e293b; --text: #334155; --muted: #64748b; --faint: #94a3b8;
+        --line: #e2e8f0; --panel: #ffffff; --bg: #f1f5f9; --soft: #f8fafc;
+        --red: #dc2626; --green: #22c55e;
+        --radius: 16px;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+    button { font: inherit; cursor: pointer; }
+    svg.icon { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0; }
+    svg.icon.sm { width: 14px; height: 14px; }
+
+    .page { max-width: 1080px; margin: 0 auto; padding: 24px 20px; display: flex; flex-direction: column; gap: 20px; }
+
+    header { display: flex; align-items: center; justify-content: space-between; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px 22px; box-shadow: 0 1px 2px rgba(15, 23, 42, .04); }
+    .brand { display: flex; align-items: center; gap: 14px; }
+    .logo { width: 44px; height: 44px; border-radius: 12px; background: var(--teal); color: #fff; display: grid; place-items: center; }
+    .logo svg.icon { width: 22px; height: 22px; }
+    h1 { margin: 0; font-size: 19px; color: var(--ink); letter-spacing: -.01em; }
+    .status { display: flex; align-items: center; gap: 7px; margin-top: 2px; font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--faint); }
+    .dot.ok { background: var(--green); animation: pulse 2s infinite; }
+    .dot.down { background: var(--red); }
+    .ghost { background: none; border: 0; color: var(--faint); padding: 8px; border-radius: 10px; }
+    .ghost:hover { color: var(--red); background: var(--soft); }
+
+    main { display: grid; grid-template-columns: 300px 1fr; gap: 20px; }
+    @media (max-width: 860px) { main { grid-template-columns: 1fr; } aside { order: 2; } }
+
+    aside { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 20px; display: flex; flex-direction: column; min-height: 480px; }
+    aside h2 { margin: 0 0 14px; font-size: 14px; color: var(--ink); display: flex; align-items: center; gap: 8px; }
+    aside h2 svg { color: var(--teal); }
+    #document-list { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; max-height: 420px; }
+    .doc { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 10px; background: var(--soft); border: 1px solid var(--line); font-size: 12.5px; font-weight: 600; color: var(--text); }
+    .doc svg { color: var(--teal); }
+    .doc span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .empty { font-size: 12px; font-style: italic; color: var(--faint); text-align: center; padding: 16px; }
+    .indexing { margin-top: 12px; background: var(--soft); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+    .indexing[hidden] { display: none; }
+    .indexing .row { display: flex; justify-content: space-between; margin-bottom: 6px; }
+    .bar { height: 4px; border-radius: 4px; background: var(--line); overflow: hidden; }
+    .bar span { display: block; height: 100%; width: 0; background: var(--teal); transition: width .3s; }
+    .primary { margin-top: 14px; display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; padding: 11px; border: 0; border-radius: 12px; background: var(--teal); color: #fff; font-size: 13px; font-weight: 600; box-shadow: 0 2px 6px rgba(13, 148, 136, .3); }
+    .primary:hover { background: var(--teal-dark); }
+
+    .chat { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+    #chat-box { height: calc(100vh - 260px); min-height: 380px; overflow-y: auto; background: rgba(255, 255, 255, .92); border: 1px solid var(--line); border-radius: 24px; padding: 22px; display: flex; flex-direction: column; gap: 14px; }
+    .msg { display: flex; gap: 10px; animation: rise .25s ease both; }
+    .msg.user { justify-content: flex-end; }
+    .avatar { width: 32px; height: 32px; border-radius: 50%; background: var(--teal-soft); color: var(--teal); display: grid; place-items: center; flex-shrink: 0; }
+    .bubble { max-width: 85%; padding: 13px 16px; border-radius: 18px; font-size: 14px; line-height: 1.6; }
+    .msg.bot .bubble { background: #fff; border: 1px solid var(--line); border-top-left-radius: 4px; box-shadow: 0 1px 2px rgba(15, 23, 42, .04); color: var(--text); }
+    .msg.user .bubble { background: var(--teal); color: #fff; border-top-right-radius: 4px; box-shadow: 0 2px 6px rgba(13, 148, 136, .25); }
+    .answer { white-space: pre-wrap; overflow-wrap: anywhere; }
+    .working { font-size: 11px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: var(--faint); }
+    .working::after { content: ""; animation: dots 1.2s steps(4) infinite; }
+    .meta { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line); display: flex; justify-content: space-between; gap: 14px; font-size: 10.5px; font-weight: 600; color: var(--faint); }
+    .meta span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    details { margin-top: 8px; font-size: 11.5px; }
+    summary { cursor: pointer; color: var(--teal-dark); font-weight: 600; }
+    .passage { margin-top: 8px; padding: 8px 10px; border-radius: 8px; background: var(--soft); border: 1px solid var(--line); }
+    .passage b { display: block; color: var(--muted); margin-bottom: 3px; }
+    .passage div { white-space: pre-wrap; color: var(--text); }
+
+    .composer { position: relative; }
+    #user-input { width: 100%; padding: 16px 64px 16px 22px; border: 1px solid var(--line); border-radius: 18px; background: #fff; font: inherit; color: var(--ink); box-shadow: 0 6px 20px rgba(15, 23, 42, .07); outline: none; transition: border-color .2s, box-shadow .2s; }
+    #user-input:focus { border-color: var(--teal); box-shadow: 0 0 0 3px rgba(13, 148, 136, .15); }
+    #send-btn { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); width: 42px; height: 42px; border: 0; border-radius: 12px; background: var(--teal); color: #fff; display: grid; place-items: center; }
+    #send-btn:hover { background: var(--teal-dark); }
+    #send-btn:disabled, #user-input:disabled { opacity: .6; cursor: wait; }
+    .footnote { text-align: center; font-size: 11px; color: var(--faint); margin: 0; }
+
+    .modal { position: fixed; inset: 0; background: rgba(15, 23, 42, .5); display: grid; place-items: center; padding: 16px; z-index: 10; }
+    .modal[hidden] { display: none; }
+    .modal-card { background: #fff; border-radius: 22px; padding: 28px; max-width: 380px; width: 100%; text-align: center; box-shadow: 0 20px 50px rgba(15, 23, 42, .25); }
+    .modal-icon { width: 56px; height: 56px; margin: 0 auto 12px; border-radius: 50%; background: #fee2e2; color: var(--red); display: grid; place-items: center; }
+    .modal-icon svg.icon { width: 26px; height: 26px; }
+    .modal-card h3 { margin: 0 0 8px; color: var(--ink); }
+    .modal-card p { margin: 0 0 20px; color: var(--muted); font-size: 14px; }
+    .modal-card button { width: 100%; padding: 12px; border: 0; border-radius: 12px; background: var(--ink); color: #fff; font-weight: 600; }
+
+    @keyframes rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+    @keyframes pulse { 50% { opacity: .45; } }
+    @keyframes dots { 0% { content: ""; } 25% { content: "."; } 50% { content: ".."; } 75% { content: "..."; } }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3l7 3v6c0 4.5-3 8-7 9-4-1-7-4.5-7-9V6z"/><path d="M9 12l2 2 4-4"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></symbol>
+    <symbol id="i-files" viewBox="0 0 24 24"><path d="M8 3h7l4 4v11a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"/><path d="M15 3v4h4M4 7v13a1 1 0 0 0 1 1h10"/></symbol>
+    <symbol id="i-file" viewBox="0 0 24 24"><path d="M6 3h8l5 5v12a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-send" viewBox="0 0 24 24"><path d="M21 3L10 14M21 3l-7 18-4-7-7-4z"/></symbol>
+    <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM19 16l.7 2.3L22 19l-2.3.7L19 22l-.7-2.3L16 19l2.3-.7z"/></symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 3l10 18H2zM12 10v5M12 18h.01"/></symbol>
+</svg>
+
+<div class="page">
+    <header>
+        <div class="brand">
+            <div class="logo"><svg class="icon"><use href="#i-shield"/></svg></div>
+            <div>
+                <h1>Leadership Assistant</h1>
+                <div class="status"><span id="status-dot" class="dot"></span><span id="status-text">Connecting...</span></div>
+            </div>
+        </div>
+        <button class="ghost" onclick="clearChat()" title="Clear chat" aria-label="Clear chat"><svg class="icon"><use href="#i-trash"/></svg></button>
+    </header>
+
+    <main>
+        <aside>
+            <h2><svg class="icon sm"><use href="#i-files"/></svg> Indexed documents</h2>
+            <div id="document-list"></div>
+            <div id="indexing-box" class="indexing" hidden>
+                <div class="row"><span>Indexing</span><span id="indexing-pct">0%</span></div>
+                <div class="bar"><span id="indexing-bar"></span></div>
+            </div>
+            <button class="primary" onclick="document.getElementById('file-input').click()">
+                <svg class="icon sm"><use href="#i-plus"/></svg> Add document
+            </button>
+            <input type="file" id="file-input" hidden accept=".pdf,.docx,.pptx,.txt,.md" onchange="uploadFile(this)">
+        </aside>
+
+        <section class="chat">
+            <div id="chat-box"></div>
+            <div class="composer">
+                <input type="text" id="user-input" autocomplete="off" placeholder="Ask about policies, budgets, staffing or facilities..."
+                       onkeydown="if (event.key === 'Enter') sendMessage()">
+                <button id="send-btn" onclick="sendMessage()" aria-label="Send"><svg class="icon"><use href="#i-send"/></svg></button>
+            </div>
+            <p class="footnote">Runs on this machine. Documents and questions never leave it.</p>
+        </section>
+    </main>
+</div>
+
+<div id="error-modal" class="modal" hidden>
+    <div class="modal-card">
+        <div class="modal-icon"><svg class="icon"><use href="#i-alert"/></svg></div>
+        <h3>Something went wrong</h3>
+        <p id="error-text"></p>
+        <button onclick="closeError()">OK</button>
+    </div>
+</div>
+
+<script>
+    // Served by the FastAPI app, so relative URLs work. Set window.API_BASE before this script
+    // runs if you host the page somewhere else (for example inside a dashboard's web content visual).
+    const API_BASE = window.API_BASE || '';
+    const WELCOME = 'Hello. I can answer questions from the indexed documents. What would you like to look up?';
+    const chatBox = document.getElementById('chat-box');
+
+    let chatHistory = [];
+    let pollTimer = null;
+
+    function escapeHtml(text) {
+        const div = document.createElement('div');
+        div.textContent = String(text ?? '');
+        return div.innerHTML;
+    }
+
+    const icon = (name, cls = 'icon sm') => `<svg class="${cls}"><use href="#i-${name}"/></svg>`;
+
+    function addMessage(html, who) {
+        const row = document.createElement('div');
+        row.className = `msg ${who}`;
+        row.innerHTML = who === 'bot' ? `<div class="avatar">${icon('spark')}</div><div class="bubble">${html}</div>` : `<div class="bubble">${html}</div>`;
+        chatBox.appendChild(row);
+        chatBox.scrollTop = chatBox.scrollHeight;
+        return row;
+    }
+
+    async function checkHealth() {
+        const dot = document.getElementById('status-dot');
+        const label = document.getElementById('status-text');
+        try {
+            const data = await (await fetch(`${API_BASE}/health`)).json();
+            dot.className = 'dot ok';
+            label.textContent = `Local model: ${data.model}`;
+        } catch {
+            dot.className = 'dot down';
+            label.textContent = 'Backend offline';
+        }
+    }
+
+    async function loadDocuments() {
+        const list = document.getElementById('document-list');
+        try {
+            const data = await (await fetch(`${API_BASE}/documents`)).json();
+            list.innerHTML = data.documents.length
+                ? data.documents.map(d => `<div class="doc" title="${escapeHtml(d)}">${icon('file')}<span>${escapeHtml(d)}</span></div>`).join('')
+                : '<p class="empty">No documents indexed yet.</p>';
+        } catch (err) {
+            console.error('Could not load the document list', err);
+        }
+    }
+
+    function showIndexing(pct) {
+        document.getElementById('indexing-box').hidden = false;
+        document.getElementById('indexing-pct').textContent = `${pct}%`;
+        document.getElementById('indexing-bar').style.width = `${pct}%`;
+    }
+
+    function hideIndexing() {
+        document.getElementById('indexing-box').hidden = true;
+    }
+
+    function pollIndexing() {
+        clearInterval(pollTimer);
+        pollTimer = setInterval(async () => {
+            try {
+                const s = await (await fetch(`${API_BASE}/indexing-status`)).json();
+                showIndexing(s.progress);
+                if (s.status === 'error') {
+                    clearInterval(pollTimer);
+                    hideIndexing();
+                    showError(`Indexing failed: ${s.message}`);
+                } else if (s.status === 'idle') {
+                    clearInterval(pollTimer);
+                    setTimeout(() => { hideIndexing(); loadDocuments(); checkHealth(); }, 800);
+                }
+            } catch (err) {
+                console.error(err);
+            }
+        }, 800);
+    }
+
+    async function uploadFile(input) {
+        if (!input.files || !input.files.length) return;
+        const form = new FormData();
+        form.append('file', input.files[0]);
+        showIndexing(0);
+        try {
+            const res = await fetch(`${API_BASE}/upload`, { method: 'POST', body: form });
+            if (!res.ok) {
+                const body = await res.json().catch(() => ({}));
+                throw new Error(body.detail || 'Upload failed');
+            }
+            pollIndexing();
+        } catch (err) {
+            hideIndexing();
+            showError(err.message);
+        } finally {
+            input.value = '';
+        }
+    }
+
+    function passagesHtml(passages) {
+        if (!passages.length) return '';
+        const items = passages.map(p => `<div class="passage"><b>${escapeHtml(p.source)}</b><div>${escapeHtml(p.text)}</div></div>`).join('');
+        return `<details><summary>Show the ${passages.length} passages used</summary>${items}</details>`;
+    }
+
+    async function sendMessage() {
+        const input = document.getElementById('user-input');
+        const sendBtn = document.getElementById('send-btn');
+        const query = input.value.trim();
+        if (!query) return;
+
+        input.value = '';
+        input.disabled = true;
+        sendBtn.disabled = true;
+        addMessage(escapeHtml(query), 'user');
+
+        const row = addMessage('<div class="answer"><span class="working">Searching documents</span></div><div class="extra"></div>', 'bot');
+        const textEl = row.querySelector('.answer');
+        const extraEl = row.querySelector('.extra');
+
+        let answer = '';
+        let sources = [];
+        let passages = [];
+        let seconds = null;
+
+        try {
+            const res = await fetch(`${API_BASE}/ask/stream`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ prompt: query, history: chatHistory }),
+            });
+            if (!res.ok || !res.body) {
+                const body = await res.json().catch(() => ({}));
+                throw new Error(typeof body.detail === 'string' ? body.detail : 'The assistant could not answer.');
+            }
+
+            // The answer arrives as newline-delimited JSON events while the model is writing.
+            const reader = res.body.getReader();
+            const decoder = new TextDecoder();
+            let buffer = '';
+            while (true) {
+                const { value, done } = await reader.read();
+                if (done) break;
+                buffer += decoder.decode(value, { stream: true });
+                const lines = buffer.split('\n');
+                buffer = lines.pop();
+                for (const line of lines) {
+                    if (!line.trim()) continue;
+                    const event = JSON.parse(line);
+                    if (event.type === 'sources') {
+                        sources = event.sources;
+                        passages = event.passages;
+                        textEl.innerHTML = '<span class="working">Writing answer</span>';
+                    } else if (event.type === 'token') {
+                        answer += event.text;
+                        textEl.textContent = answer;  // textContent, so model output can never inject HTML
+                        chatBox.scrollTop = chatBox.scrollHeight;
+                    } else if (event.type === 'done') {
+                        seconds = event.processing_time;
+                    } else if (event.type === 'error') {
+                        throw new Error(event.message);
+                    }
+                }
+            }
+            if (!answer.trim()) throw new Error('The model returned an empty answer.');
+
+            const searched = sources.length ? `Searched: ${sources.map(escapeHtml).join(', ')}` : 'No matching passages';
+            extraEl.innerHTML = `<div class="meta"><span title="${searched}">${searched}</span><span>${seconds !== null ? seconds + 's' : ''}</span></div>${passagesHtml(passages)}`;
+
+            chatHistory.push({ role: 'user', content: query }, { role: 'assistant', content: answer.trim() });
+            chatHistory = chatHistory.slice(-6);
+        } catch (err) {
+            if (!answer) row.remove();
+            showError(err.message === 'Failed to fetch' ? 'Cannot reach the backend. Make sure the server and Ollama are running.' : err.message);
+        } finally {
+            input.disabled = false;
+            sendBtn.disabled = false;
+            input.focus();
+            chatBox.scrollTop = chatBox.scrollHeight;
+        }
+    }
+
+    function showError(msg) {
+        document.getElementById('error-text').textContent = msg;
+        document.getElementById('error-modal').hidden = false;
+    }
+
+    function closeError() {
+        document.getElementById('error-modal').hidden = true;
+    }
+
+    function clearChat() {
+        chatBox.innerHTML = '';
+        chatHistory = [];
+        addMessage(escapeHtml(WELCOME), 'bot');
+    }
+
+    async function resumeIndexingIfRunning() {
+        try {
+            const s = await (await fetch(`${API_BASE}/indexing-status`)).json();
+            if (s.status === 'indexing') {
+                showIndexing(s.progress);
+                pollIndexing();
+            }
+        } catch {
+            // backend offline; checkHealth already shows that
+        }
+    }
+
+    addMessage(escapeHtml(WELCOME), 'bot');
+    checkHealth();
+    loadDocuments();
+    resumeIndexingIfRunning();
+</script>
+</body>
+</html>

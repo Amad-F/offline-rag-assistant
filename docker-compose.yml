@@ -1,0 +1,39 @@
+services:
+  ollama:
+    image: ollama/ollama
+    volumes:
+      - ollama:/root/.ollama
+    ports:
+      - "11434:11434"
+
+  # Pulls the model once, then exits. Later runs are instant because the model is cached in the volume.
+  pull-model:
+    image: ollama/ollama
+    depends_on:
+      - ollama
+    environment:
+      - OLLAMA_HOST=http://ollama:11434
+    volumes:
+      - ollama:/root/.ollama
+    entrypoint: ["/bin/sh", "-c", "until ollama list >/dev/null 2>&1; do sleep 1; done; ollama pull ${LLM_MODEL:-phi4-mini}"]
+
+  app:
+    build: .
+    depends_on:
+      pull-model:
+        condition: service_completed_successfully
+    environment:
+      - OLLAMA_HOST=http://ollama:11434
+      - LLM_MODEL=${LLM_MODEL:-phi4-mini}
+      - DATA_DIR=/app/data
+      - DB_DIR=/app/vector_db
+    volumes:
+      # Point the left-hand side at your own documents folder
+      - ./sample_data:/app/data
+      - index:/app/vector_db
+    ports:
+      - "8000:8000"
+
+volumes:
+  ollama:
+  index:
