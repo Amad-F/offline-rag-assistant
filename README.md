@@ -20,7 +20,7 @@ The constraints shaped every decision:
 - **Hospital records can't go to a third-party API.** Everything, including the language model, has to run locally.
 - **It had to be easy to start.** A one-click launcher on Windows, or one `docker compose up`.
 
-The real hospital documents are not in this repo. `sample_data/` contains four fictional policy documents for an invented hospital so you can try it straight away.
+I built it in February 2026 and piloted it with the leadership team on their own documents. It was developed in a private atomcamp repository and uploaded here later (December 2026) as a clean copy without any hospital data, which is why the history starts with a single commit. The real hospital documents are not in this repo: `sample_data/` contains four fictional policy documents for an invented hospital so you can try it straight away.
 
 ## How it works
 
