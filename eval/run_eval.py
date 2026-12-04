@@ -1,7 +1,9 @@
 """Retrieval evaluation: does the right passage come back for each test question?
 
-Each line in questions.jsonl has a question, the file it should come from, and a short
-phrase from the answer. A retrieved chunk counts as a hit when it comes from that file
+Each line in questions.jsonl has a question, the file it should come from, a short phrase
+from the answer, and a kind: "exact" when the question itself contains a figure, acronym or
+committee name copied from the documents (the case embeddings handle badly), "paraphrase"
+otherwise. A retrieved chunk counts as a hit when it comes from that file
 and contains that phrase. That's stricter than "right document", which would be
 trivial with only four documents.
 
@@ -80,9 +82,11 @@ class Searcher:
 def evaluate(searcher: Searcher, items: list[dict], mode: str, k: int) -> dict:
     hit1 = hitk = rr = 0.0
     misses = []
+    by_kind: dict[str, list[int]] = {}
     for item in items:
         ranked = getattr(searcher, mode)(item["question"], k)
         ranks = [r for r, idx in enumerate(ranked, start=1) if is_hit(searcher.chunks[idx], item)]
+        by_kind.setdefault(item.get("kind", "paraphrase"), []).append(1 if ranks else 0)
         if ranks:
             hitk += 1
             rr += 1 / ranks[0]
@@ -90,7 +94,8 @@ def evaluate(searcher: Searcher, items: list[dict], mode: str, k: int) -> dict:
         else:
             misses.append(item["question"])
     n = len(items)
-    return {"mode": mode, "hit@1": hit1 / n, f"hit@{k}": hitk / n, "mrr": rr / n, "misses": misses}
+    kinds = {kind: sum(hits) / len(hits) for kind, hits in by_kind.items()}
+    return {"mode": mode, "hit@1": hit1 / n, f"hit@{k}": hitk / n, "mrr": rr / n, "misses": misses, "kinds": kinds}
 
 
 def main() -> None:
@@ -118,6 +123,14 @@ def main() -> None:
     results = [evaluate(searcher, items, mode, args.k) for mode in args.modes]
     for r in results:
         print(f"| {r['mode']} | {r['hit@1']:.0%} | {r[f'hit@{args.k}']:.0%} | {r['mrr']:.2f} |")
+
+    kinds = [item.get("kind", "paraphrase") for item in items]
+    counts = {kind: kinds.count(kind) for kind in ("exact", "paraphrase")}
+    print(f"\nhit@{args.k} by question type:\n")
+    print(f"| Retrieval | exact terms ({counts['exact']}) | paraphrased ({counts['paraphrase']}) |")
+    print("|---|---|---|")
+    for r in results:
+        print(f"| {r['mode']} | {r['kinds'].get('exact', 0):.0%} | {r['kinds'].get('paraphrase', 0):.0%} |")
 
     if args.show_misses:
         for r in results:

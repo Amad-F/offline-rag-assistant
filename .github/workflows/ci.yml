@@ -8,15 +8,28 @@ on:
 jobs:
   test:
     runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        # 3.11 is what the Docker image uses, 3.13 is what Google Colab runs
+        python-version: ["3.11", "3.13"]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
-          python-version: "3.11"
+          python-version: ${{ matrix.python-version }}
           cache: pip
           cache-dependency-path: requirements-dev.txt
       - run: pip install -r requirements-dev.txt
       - run: ruff check .
+      - run: ruff format --check .
       - run: pytest -q
       # BM25-only evaluation needs no model download. Fails the build if retrieval quality drops.
       - run: python -m eval.run_eval --modes keyword --min-hit-at-k 0.9
+
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t offline-rag-assistant .
+      # the image should index the sample documents with no network access
+      - run: docker run --rm --network none offline-rag-assistant python -m app.indexer

@@ -100,7 +100,7 @@ There is no login, so the server only listens on localhost (`launch.bat` binds t
 
 ## Evaluating retrieval
 
-`eval/questions.jsonl` has 30 questions about the sample documents, each with the file and a short phrase the correct passage must contain. Counting a hit only when the retrieved chunk contains the answer phrase is much stricter than "found the right document", which would be meaningless with four files.
+`eval/questions.jsonl` has 30 questions about the sample documents, each with the file and a short phrase the correct passage must contain. Six of them are tagged `exact` because the question itself contains a figure, acronym or committee name taken from the documents ("Who can approve a purchase worth 250,000?"), which is where vector search is weakest, and the script reports hit@k for those separately. Counting a hit only when the retrieved chunk contains the answer phrase is much stricter than "found the right document", which would be meaningless with four files.
 
 ```bash
 python -m eval.run_eval                  # keyword vs vector vs hybrid, top 4

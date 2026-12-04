@@ -1,30 +1,30 @@
-{"question": "How many days of annual leave does a new member of staff get?", "source": "hr_handbook.md", "answer": "27 days per year"}
-{"question": "How long is the probation period and can it be extended?", "source": "hr_handbook.md", "answer": "extended once"}
-{"question": "What is the maximum number of night shifts in a row someone can work?", "source": "hr_handbook.md", "answer": "four consecutive night shifts"}
-{"question": "Who chairs the Appointments Committee and when does it meet?", "source": "hr_handbook.md", "answer": "first Tuesday of every month"}
-{"question": "What happens to an employee rated Unsatisfactory in their appraisal?", "source": "hr_handbook.md", "answer": "90-day performance improvement plan"}
-{"question": "How long does a final written warning stay on file?", "source": "hr_handbook.md", "answer": "on file for 12 months"}
-{"question": "Which safeguarding level do clinical staff need?", "source": "hr_handbook.md", "answer": "Level 3 for clinical staff"}
-{"question": "Who can approve a purchase worth 250,000?", "source": "procurement_policy.md", "answer": "Finance manager"}
-{"question": "What is the minimum technical score needed before a bidder's financial envelope is opened?", "source": "procurement_policy.md", "answer": "at least 70 out of 100"}
-{"question": "How much bid security do tenders need?", "source": "procurement_policy.md", "answer": "bid security of 2%"}
-{"question": "Can the Chief Executive buy directly without a tender during an outbreak?", "source": "procurement_policy.md", "answer": "up to 90 days"}
-{"question": "How many days of stock should we hold for critical medicines?", "source": "procurement_policy.md", "answer": "minimum of 45 days"}
-{"question": "When are suppliers paid?", "source": "procurement_policy.md", "answer": "within 30 days of receiving a valid invoice"}
-{"question": "Who must approve write-offs of more than 2,000,000?", "source": "procurement_policy.md", "answer": "Write-offs above 2,000,000"}
-{"question": "When does the financial year start?", "source": "procurement_policy.md", "answer": "1 July to 30 June"}
-{"question": "How many members sit on the Board of Governors?", "source": "governance_and_legal.md", "answer": "eleven members"}
-{"question": "What is the quorum for a board meeting?", "source": "governance_and_legal.md", "answer": "quorum for a Board meeting is six members"}
-{"question": "How long is the Chief Executive's term of office?", "source": "governance_and_legal.md", "answer": "five-year term"}
-{"question": "How quickly must a serious incident be reported?", "source": "governance_and_legal.md", "answer": "within 24 hours"}
-{"question": "How long are children's medical records kept?", "source": "governance_and_legal.md", "answer": "25 years after the patient's 18th birthday"}
-{"question": "How long does the IRB take to review a low-risk study?", "source": "governance_and_legal.md", "answer": "expedited process within 10 working days"}
-{"question": "When do we have to tell the regulator about a data breach?", "source": "governance_and_legal.md", "answer": "within 72 hours"}
-{"question": "How many beds does the hospital have in total?", "source": "estates_and_facilities.md", "answer": "1,120 beds"}
-{"question": "What backup power is there if the grid goes down?", "source": "estates_and_facilities.md", "answer": "four diesel generators of 1,500 kVA"}
-{"question": "How long would the water storage last?", "source": "estates_and_facilities.md", "answer": "36 hours"}
-{"question": "What did the 2023 structural assessment recommend?", "source": "estates_and_facilities.md", "answer": "strengthening of the roof slab"}
-{"question": "How often are fire drills held?", "source": "estates_and_facilities.md", "answer": "Fire drills are carried out every six months"}
-{"question": "What is the response target for an urgent maintenance fault?", "source": "estates_and_facilities.md", "answer": "response target of 30 minutes"}
-{"question": "How much infectious waste does the autoclave handle each day?", "source": "estates_and_facilities.md", "answer": "1,800 kg per day"}
-{"question": "How big is the liquid oxygen tank?", "source": "estates_and_facilities.md", "answer": "20,000 litres"}
+{"question": "How many days of annual leave does a new member of staff get?", "source": "hr_handbook.md", "answer": "27 days per year", "kind": "paraphrase"}
+{"question": "How long is the probation period and can it be extended?", "source": "hr_handbook.md", "answer": "extended once", "kind": "paraphrase"}
+{"question": "What is the maximum number of night shifts in a row someone can work?", "source": "hr_handbook.md", "answer": "four consecutive night shifts", "kind": "paraphrase"}
+{"question": "Who chairs the Appointments Committee and when does it meet?", "source": "hr_handbook.md", "answer": "first Tuesday of every month", "kind": "exact"}
+{"question": "What happens to an employee rated Unsatisfactory in their appraisal?", "source": "hr_handbook.md", "answer": "90-day performance improvement plan", "kind": "paraphrase"}
+{"question": "How long does a final written warning stay on file?", "source": "hr_handbook.md", "answer": "on file for 12 months", "kind": "paraphrase"}
+{"question": "Which safeguarding level do clinical staff need?", "source": "hr_handbook.md", "answer": "Level 3 for clinical staff", "kind": "paraphrase"}
+{"question": "Who can approve a purchase worth 250,000?", "source": "procurement_policy.md", "answer": "Finance manager", "kind": "exact"}
+{"question": "What is the minimum technical score needed before a bidder's financial envelope is opened?", "source": "procurement_policy.md", "answer": "at least 70 out of 100", "kind": "paraphrase"}
+{"question": "How much bid security do tenders need?", "source": "procurement_policy.md", "answer": "bid security of 2%", "kind": "paraphrase"}
+{"question": "Can the Chief Executive buy directly without a tender during an outbreak?", "source": "procurement_policy.md", "answer": "up to 90 days", "kind": "paraphrase"}
+{"question": "How many days of stock should we hold for critical medicines?", "source": "procurement_policy.md", "answer": "minimum of 45 days", "kind": "paraphrase"}
+{"question": "When are suppliers paid?", "source": "procurement_policy.md", "answer": "within 30 days of receiving a valid invoice", "kind": "paraphrase"}
+{"question": "Who must approve write-offs of more than 2,000,000?", "source": "procurement_policy.md", "answer": "Write-offs above 2,000,000", "kind": "exact"}
+{"question": "When does the financial year start?", "source": "procurement_policy.md", "answer": "1 July to 30 June", "kind": "paraphrase"}
+{"question": "How many members sit on the Board of Governors?", "source": "governance_and_legal.md", "answer": "eleven members", "kind": "exact"}
+{"question": "What is the quorum for a board meeting?", "source": "governance_and_legal.md", "answer": "quorum for a Board meeting is six members", "kind": "paraphrase"}
+{"question": "How long is the Chief Executive's term of office?", "source": "governance_and_legal.md", "answer": "five-year term", "kind": "paraphrase"}
+{"question": "How quickly must a serious incident be reported?", "source": "governance_and_legal.md", "answer": "within 24 hours", "kind": "paraphrase"}
+{"question": "How long are children's medical records kept?", "source": "governance_and_legal.md", "answer": "25 years after the patient's 18th birthday", "kind": "paraphrase"}
+{"question": "How long does the IRB take to review a low-risk study?", "source": "governance_and_legal.md", "answer": "expedited process within 10 working days", "kind": "exact"}
+{"question": "When do we have to tell the regulator about a data breach?", "source": "governance_and_legal.md", "answer": "within 72 hours", "kind": "paraphrase"}
+{"question": "How many beds does the hospital have in total?", "source": "estates_and_facilities.md", "answer": "1,120 beds", "kind": "paraphrase"}
+{"question": "What backup power is there if the grid goes down?", "source": "estates_and_facilities.md", "answer": "four diesel generators of 1,500 kVA", "kind": "paraphrase"}
+{"question": "How long would the water storage last?", "source": "estates_and_facilities.md", "answer": "36 hours", "kind": "paraphrase"}
+{"question": "What did the 2023 structural assessment recommend?", "source": "estates_and_facilities.md", "answer": "strengthening of the roof slab", "kind": "exact"}
+{"question": "How often are fire drills held?", "source": "estates_and_facilities.md", "answer": "Fire drills are carried out every six months", "kind": "paraphrase"}
+{"question": "What is the response target for an urgent maintenance fault?", "source": "estates_and_facilities.md", "answer": "response target of 30 minutes", "kind": "paraphrase"}
+{"question": "How much infectious waste does the autoclave handle each day?", "source": "estates_and_facilities.md", "answer": "1,800 kg per day", "kind": "paraphrase"}
+{"question": "How big is the liquid oxygen tank?", "source": "estates_and_facilities.md", "answer": "20,000 litres", "kind": "paraphrase"}
