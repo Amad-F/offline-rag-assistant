@@ -18,6 +18,7 @@ from pydantic import BaseModel, Field
 
 from . import config
 from .indexer import build_index
+from .jobs import Reindexer
 from .llm import LLMError, complete, stream
 from .prompts import build_messages
 from .search import HybridRetriever
@@ -26,9 +27,14 @@ from .utils import safe_filename
 STATIC = Path(__file__).parent / "static"
 
 retriever = HybridRetriever()
-index_lock = threading.Lock()
-index_status = {"status": "idle", "progress": 100, "message": ""}
-rerun_requested = False
+
+
+def reindex(progress) -> None:
+    build_index(progress=progress)
+    retriever.refresh()
+
+
+indexer = Reindexer(reindex)
 
 
 @asynccontextmanager
@@ -40,7 +46,7 @@ async def lifespan(_app: FastAPI):
     if not retriever.chunks:
         # First start with an empty index: build it in the background so the UI is usable straight away.
         print(f"No index found, indexing {config.DATA_DIR} in the background")
-        threading.Thread(target=run_indexing, daemon=True).start()
+        threading.Thread(target=indexer.request, daemon=True).start()
     yield
 
 
@@ -77,25 +83,6 @@ class AskResponse(BaseModel):
     processing_time: float
 
 
-def run_indexing() -> None:
-    """Sync the index with the data folder. Safe to call while a run is already going."""
-    global rerun_requested
-    rerun_requested = True
-    if not index_lock.acquire(blocking=False):
-        return  # the run in progress will loop once more and pick up the new file
-    try:
-        while rerun_requested:
-            rerun_requested = False
-            index_status.update(status="indexing", progress=0, message="")
-            build_index(progress=lambda pct: index_status.update(progress=pct))
-            retriever.refresh()
-        index_status.update(status="idle", progress=100)
-    except Exception as exc:
-        index_status.update(status="error", message=str(exc))
-    finally:
-        index_lock.release()
-
-
 @app.get("/", include_in_schema=False)
 def home():
     return FileResponse(STATIC / "index.html")
@@ -130,14 +117,14 @@ def upload(background: BackgroundTasks, file: UploadFile = File(...)):
     config.DATA_DIR.mkdir(parents=True, exist_ok=True)
     (config.DATA_DIR / name).write_bytes(data)
 
-    index_status.update(status="indexing", progress=0, message="")
-    background.add_task(run_indexing)
+    indexer.status.update(status="indexing", progress=0, message="")
+    background.add_task(indexer.request)
     return {"status": "accepted", "filename": name}
 
 
 @app.get("/indexing-status")
 def indexing_status():
-    return index_status
+    return indexer.status
 
 
 def prepare(req: AskRequest) -> tuple[list[dict], list[dict]]:
