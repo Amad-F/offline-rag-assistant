@@ -108,7 +108,7 @@ python -m eval.run_eval --show-misses    # list the questions each mode got wron
 python -m eval.run_eval --modes keyword  # no model download needed
 ```
 
-It reports hit@1, hit@k and mean reciprocal rank for each mode as a Markdown table. The keyword-only run also runs in CI, so a change that breaks chunking or tokenisation fails the build. Its current result on the sample set (30 questions, 32 chunks, top 4):
+It reports hit@1, hit@k and mean reciprocal rank for each mode as a Markdown table. The keyword-only run also runs in CI with `--min-hit-at-k 0.9`, so a change that breaks chunking or tokenisation fails the build. Its current result on the sample set (30 questions, 32 chunks, top 4):
 
 | Retrieval | hit@1 | hit@4 | MRR |
 |---|---|---|---|
@@ -124,6 +124,7 @@ app/
   loaders.py     text extraction for docx (including tables), pdf, pptx, txt, md
   chunking.py    recursive character splitter
   indexer.py     incremental embedding into LanceDB
+  jobs.py        background re-indexing (one run at a time, no lost uploads)
   retrieval.py   BM25 and reciprocal rank fusion (pure Python)
   search.py      hybrid retriever used by the API
   prompts.py     system prompt and message assembly
@@ -143,18 +144,19 @@ ruff check .
 pytest
 ```
 
-41 tests, all passing. They need no embedding model or Ollama, so they run in under a second and on every push:
+56 tests. They need no embedding model or Ollama (the retriever and the model are replaced with fakes), so CI runs them on every push in a few seconds:
 
 | File | Tests | Covers |
 |---|---|---|
 | `test_utils.py` | 13 | upload filename sanitising, including `../` and Windows path tricks |
 | `test_chunking.py` | 9 | size limits, overlap, nothing lost, very long words, bad arguments |
+| `test_server.py` | 8 | streaming order, error events, 503 when Ollama is down, upload names and types, no CORS by default |
 | `test_retrieval.py` | 7 | tokenising, BM25 ranking, reciprocal rank fusion |
-| `test_llm.py` | 5 | streaming order, retries before the first token, clear errors when Ollama is down |
-| `test_prompts.py` | 4 | context labelling, history trimming, dropping injected system messages |
+| `test_llm.py` | 6 | streaming order, retries before the first token, failures before and during an answer |
+| `test_prompts.py` | 5 | context labelling, history trimming by turns and by length, dropping injected system messages |
+| `test_jobs.py` | 3 | an upload during indexing triggers exactly one more pass, errors don't block later runs |
 | `test_loaders.py` | 3 | Markdown, text and Word files (including tables), broken files |
-
-The API itself (auto-indexing on first start, uploads during an indexing run, the streaming endpoint, the chat page) was tested end to end in a browser with stand-in models.
+| `test_indexer.py` | 2 | finding files in subfolders, skipping hidden folders and Word lock files |
 
 ## Limitations and next steps
 
