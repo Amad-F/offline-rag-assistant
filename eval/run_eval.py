@@ -27,6 +27,7 @@ sys.path.insert(0, str(ROOT))
 
 from app import config  # noqa: E402
 from app.chunking import chunk_text  # noqa: E402
+from app.indexer import list_files, source_name  # noqa: E402
 from app.loaders import extract_text  # noqa: E402
 from app.retrieval import BM25, reciprocal_rank_fusion  # noqa: E402
 
@@ -35,11 +36,9 @@ MODES = ("keyword", "vector", "hybrid")
 
 def load_chunks(data_dir: Path) -> list[dict]:
     chunks = []
-    for path in sorted(data_dir.iterdir()):
-        if path.suffix.lower() not in config.SUPPORTED_EXTENSIONS:
-            continue
+    for path in list_files(data_dir):
         for i, text in enumerate(chunk_text(extract_text(path), config.CHUNK_SIZE, config.CHUNK_OVERLAP)):
-            chunks.append({"source": path.name, "chunk_id": i, "text": text})
+            chunks.append({"source": source_name(path, data_dir), "chunk_id": i, "text": text})
     return chunks
 
 

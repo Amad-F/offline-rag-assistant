@@ -72,7 +72,7 @@ python -m app.indexer                # builds ./vector_db from ./sample_data (op
 uvicorn app.server:app --port 8000   # then open http://localhost:8000
 ```
 
-To use your own documents, set `DATA_DIR` (see `.env.example`) or upload files from the sidebar in the chat page. All settings, including the model names, chunk size and number of passages, are environment variables.
+To use your own documents, set `DATA_DIR` (see `.env.example`) or upload files from the sidebar in the chat page. Subfolders are included, and answers cite files by their path inside the folder (`HR/leave_policy.docx`). All settings, including the model names, chunk size and number of passages, are environment variables.
 
 ### Docker
 

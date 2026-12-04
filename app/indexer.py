@@ -36,9 +36,22 @@ def embed(texts: list[str]) -> list[list[float]]:
 
 
 def list_files(data_dir: Path) -> list[Path]:
+    """Supported files in data_dir and its subfolders. Hidden files and folders (.git, ~$ lock files) are skipped."""
     if not data_dir.exists():
         return []
-    return sorted(p for p in data_dir.iterdir() if p.is_file() and p.suffix.lower() in config.SUPPORTED_EXTENSIONS)
+    files = []
+    for path in data_dir.rglob("*"):
+        rel = path.relative_to(data_dir)
+        if any(part.startswith((".", "~$")) for part in rel.parts):
+            continue
+        if path.is_file() and path.suffix.lower() in config.SUPPORTED_EXTENSIONS:
+            files.append(path)
+    return sorted(files)
+
+
+def source_name(path: Path, data_dir: Path) -> str:
+    """How a file is identified in the index and shown to the user: its path inside the data folder."""
+    return path.relative_to(data_dir).as_posix()
 
 
 def open_table(db_dir: Path | None = None):
@@ -75,13 +88,15 @@ def build_index(
     existing = read_rows(open_table(db_dir))
     indexed_mtime = {row["source"]: row["mtime"] for row in existing}
 
-    current = {f.name: f.stat().st_mtime for f in files}
+    names = {f: source_name(f, data_dir) for f in files}
+    current = {names[f]: f.stat().st_mtime for f in files}
     unchanged = {name for name, mtime in current.items() if indexed_mtime.get(name) == mtime}
-    to_embed = [f for f in files if f.name not in unchanged]
+    to_embed = [f for f in files if names[f] not in unchanged]
 
     rows = [row for row in existing if row["source"] in unchanged]
     for i, path in enumerate(to_embed, start=1):
-        print(f"Indexing {path.name}")
+        name = names[path]
+        print(f"Indexing {name}")
         chunks = chunk_text(extract_text(path), config.CHUNK_SIZE, config.CHUNK_OVERLAP)
         if chunks:
             for chunk_id, (text, vector) in enumerate(zip(chunks, embed(chunks))):
@@ -89,13 +104,13 @@ def build_index(
                     {
                         "vector": vector,
                         "text": text,
-                        "source": path.name,
+                        "source": name,
                         "chunk_id": chunk_id,
-                        "mtime": current[path.name],
+                        "mtime": current[name],
                     }
                 )
         else:
-            print(f"  no text found in {path.name}, skipping")
+            print(f"  no text found in {name}, skipping")
         report(int(100 * i / (len(to_embed) + 1)))
 
     removed = sorted(set(indexed_mtime) - set(current))
@@ -113,7 +128,7 @@ def build_index(
     report(100)
     summary = {
         "files": len(files),
-        "embedded": [f.name for f in to_embed],
+        "embedded": [names[f] for f in to_embed],
         "unchanged": sorted(unchanged),
         "removed": removed,
         "chunks": len(rows),
