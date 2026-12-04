@@ -37,6 +37,8 @@ TOP_K = _int("TOP_K", 4)
 CANDIDATES = _int("CANDIDATES", 20)  # how many hits each retriever returns before fusion
 
 MAX_UPLOAD_MB = _int("MAX_UPLOAD_MB", 25)
-CORS_ORIGINS = [o.strip() for o in os.getenv("CORS_ORIGINS", "*").split(",") if o.strip()]
+# Empty by default: the chat page is served from the same origin and needs no CORS. Only list origins
+# you trust (e.g. an internal dashboard), because any listed site can read answers from the documents.
+CORS_ORIGINS = [o.strip() for o in os.getenv("CORS_ORIGINS", "").split(",") if o.strip()]
 
 SUPPORTED_EXTENSIONS = (".docx", ".pdf", ".pptx", ".txt", ".md")

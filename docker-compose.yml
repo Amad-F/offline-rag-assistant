@@ -3,8 +3,7 @@ services:
     image: ollama/ollama
     volumes:
       - ollama:/root/.ollama
-    ports:
-      - "11434:11434"
+    # No ports published: only the app container talks to Ollama.
 
   # Pulls the model once, then exits. Later runs are instant because the model is cached in the volume.
   pull-model:
@@ -32,7 +31,8 @@ services:
       - ./sample_data:/app/data
       - index:/app/vector_db
     ports:
-      - "8000:8000"
+      # Localhost only. Change to "8000:8000" to share it on the network, and put it behind a login first.
+      - "127.0.0.1:8000:8000"
 
 volumes:
   ollama:

@@ -94,7 +94,9 @@ This starts Ollama, pulls the model once into a volume, builds the app with the 
 | `GET` | `/documents` | Files currently in the index |
 | `GET` | `/health` | Model names and number of indexed chunks |
 
-Interactive docs are at `/docs` while the server is running. The API allows cross-origin requests (configurable with `CORS_ORIGINS`), so the chat page can also be embedded in a dashboard, which was part of the original brief.
+Interactive docs are at `/docs` while the server is running.
+
+There is no login, so the server only listens on localhost (`launch.bat` binds to `127.0.0.1`, and Docker publishes the port on `127.0.0.1` only). Cross-origin requests are off by default: otherwise any website open in the same browser could query the API and read the documents. The original brief included embedding the assistant in an internal dashboard, so `CORS_ORIGINS` can list that one origin.
 
 ## Evaluating retrieval
 
