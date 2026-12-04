@@ -52,9 +52,13 @@ def stream(messages: list[dict], attempts: int = 3) -> Iterator[str]:
                 raise _unreachable(exc) from exc
             time.sleep(2 * attempt)
 
-    if first is not None:
-        yield first["message"]["content"]
-    for part in parts:
-        text = part["message"]["content"]
-        if text:
-            yield text
+    if first is None:
+        return
+    yield first["message"]["content"]
+    try:
+        for part in parts:
+            text = part["message"]["content"]
+            if text:
+                yield text
+    except Exception as exc:
+        raise LLMError(f"The local model stopped part-way through the answer: {exc}") from exc

@@ -53,3 +53,21 @@ def test_complete_strips_whitespace(monkeypatch):
 def test_empty_stream_yields_nothing(monkeypatch):
     use(monkeypatch, FakeClient(parts=()))
     assert list(llm.stream([])) == []
+
+
+class BrokenStream(FakeClient):
+    def chat(self, model, messages, options=None, stream=False):
+        def parts():
+            yield {"message": {"content": "Annual "}}
+            raise ConnectionResetError("ollama crashed")
+
+        return parts()
+
+
+def test_failure_mid_answer_raises_llm_error(monkeypatch):
+    use(monkeypatch, BrokenStream())
+    pieces = []
+    with pytest.raises(llm.LLMError, match="part-way"):
+        for piece in llm.stream([]):
+            pieces.append(piece)
+    assert pieces == ["Annual "]
