@@ -14,6 +14,7 @@ Usage:
   python -m eval.run_eval                 # all three modes, top 4
   python -m eval.run_eval --k 3
   python -m eval.run_eval --modes keyword # no embedding model needed
+  python -m eval.run_eval --modes keyword --min-hit-at-k 0.9   # exit 1 below 90%, used by CI
 """
 
 import argparse
@@ -100,6 +101,7 @@ def main() -> None:
     parser.add_argument("--k", type=int, default=config.TOP_K)
     parser.add_argument("--modes", nargs="+", choices=MODES, default=list(MODES))
     parser.add_argument("--show-misses", action="store_true")
+    parser.add_argument("--min-hit-at-k", type=float, help="exit with status 1 if any mode scores below this")
     args = parser.parse_args()
 
     items = [json.loads(line) for line in args.questions.read_text(encoding="utf-8").splitlines() if line.strip()]
@@ -124,6 +126,11 @@ def main() -> None:
                 print(f"\nMissed by {r['mode']}:")
                 for q in r["misses"]:
                     print(f"  - {q}")
+
+    if args.min_hit_at_k is not None:
+        failed = [r["mode"] for r in results if r[f"hit@{args.k}"] < args.min_hit_at_k]
+        if failed:
+            raise SystemExit(f"\nhit@{args.k} below {args.min_hit_at_k:.0%} for: {', '.join(failed)}")
 
 
 if __name__ == "__main__":
