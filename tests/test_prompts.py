@@ -30,3 +30,13 @@ def test_history_is_trimmed_and_filtered():
 def test_empty_context_is_marked():
     messages = build_messages("anything", [])
     assert "no matching passages" in messages[0]["content"]
+
+
+def test_history_is_capped_by_length_keeping_the_newest_turns():
+    history = [
+        {"role": "user", "content": "old " * 1000},
+        {"role": "assistant", "content": "a" * 100},
+        {"role": "user", "content": "b" * 100},
+    ]
+    messages = build_messages("new question", CHUNKS, history=history, max_history_chars=500)
+    assert [m["content"] for m in messages[1:-1]] == ["a" * 100, "b" * 100]

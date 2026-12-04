@@ -38,8 +38,14 @@ def build_messages(
     history: list[dict] | None = None,
     org: str = "the organisation",
     max_history: int = 6,
+    max_history_chars: int = 4000,
 ) -> list[dict]:
-    """System prompt + the last few turns of conversation + the new question."""
+    """System prompt + the last few turns of conversation + the new question.
+
+    History is capped by characters as well as turns. The model's context is only 4096 tokens,
+    and Ollama silently drops the start of the prompt when it overflows, which is where the
+    instructions and the retrieved passages are.
+    """
     system = SYSTEM_TEMPLATE.format(org=org, not_found=NOT_FOUND, context=format_context(chunks))
     messages = [{"role": "system", "content": system}]
     turns = [
@@ -47,6 +53,12 @@ def build_messages(
         for m in (history or [])
         if m.get("role") in ("user", "assistant") and m.get("content")
     ]
-    messages.extend(turns[-max_history:] if max_history > 0 else [])
+    kept, used = [], 0
+    for turn in reversed(turns[-max_history:] if max_history > 0 else []):
+        used += len(turn["content"])
+        if used > max_history_chars:
+            break
+        kept.append(turn)
+    messages.extend(reversed(kept))
     messages.append({"role": "user", "content": question})
     return messages

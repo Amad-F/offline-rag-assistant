@@ -129,7 +129,8 @@ def indexing_status():
 
 def prepare(req: AskRequest) -> tuple[list[dict], list[dict]]:
     chunks = retriever.search(req.prompt)
-    messages = build_messages(req.prompt, chunks, [m.model_dump() for m in req.history], org=config.ORG_NAME)
+    history = [m.model_dump() for m in req.history]
+    messages = build_messages(req.prompt, chunks, history, org=config.ORG_NAME, max_history_chars=config.HISTORY_CHARS)
     return chunks, messages
 
 

@@ -35,6 +35,7 @@ CHUNK_SIZE = _int("CHUNK_SIZE", 800)
 CHUNK_OVERLAP = _int("CHUNK_OVERLAP", 120)
 TOP_K = _int("TOP_K", 4)
 CANDIDATES = _int("CANDIDATES", 20)  # how many hits each retriever returns before fusion
+HISTORY_CHARS = _int("HISTORY_CHARS", 4000)  # earlier conversation sent to the model, newest first
 
 MAX_UPLOAD_MB = _int("MAX_UPLOAD_MB", 25)
 # Empty by default: the chat page is served from the same origin and needs no CORS. Only list origins
