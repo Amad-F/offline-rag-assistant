@@ -6,6 +6,10 @@
 
 A document Q&A assistant that runs entirely on a normal office laptop: no GPU, no cloud API, no data leaving the building. You point it at a folder of policies, reports and slide decks, and it answers questions with the exact figures and tells you which file they came from.
 
+![The chat page](docs/chat.png)
+
+<sub>A real run on the bundled sample documents: phi4-mini through Ollama on a CPU-only Google Colab machine, answers unedited. Each answer names its source file, and the passages it was based on can be expanded underneath.</sub>
+
 ## Background
 
 I built this at atomcamp after spending two days shadowing the senior leadership team of a large public children's hospital in Lahore. A lot of their day went on looking things up: procurement thresholds, HR rules, what the governing act says about a committee, the state of a building. The information existed, but it was spread across Word files and PDFs that nobody had time to search.
