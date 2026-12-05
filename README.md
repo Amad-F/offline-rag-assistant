@@ -120,7 +120,7 @@ Results on the sample set (30 questions, 32 chunks, top 4, `all-MiniLM-L6-v2` em
 | Vector only | 100% | 92% |
 | Hybrid (RRF) | 100% | 100% |
 
-Vector search missed two questions: "Which safeguarding level do clinical staff need?" and "How quickly must a serious incident be reported?". In both, the passage that answers the question shares a short, specific term with it ("Level 3", "serious incident") but little else, which BM25 picks up and embeddings don't. Hybrid retrieval gets all 30 into the top four. BM25 on its own also does well here because the questions and documents share vocabulary; a bigger, messier document set with more paraphrasing is where the vector side should earn its place.
+Vector search missed two questions: "Which safeguarding level do clinical staff need?" and "How quickly must a serious incident be reported?". In both, the passage that answers the question shares a specific term with it ("safeguarding", "serious incident") inside a passage that is mostly about other things, which BM25 picks up and embeddings don't. Hybrid retrieval gets all 30 into the top four. BM25 on its own also does well here because the questions and documents share vocabulary; a bigger, messier document set with more paraphrasing is where the vector side should earn its place.
 
 ## Project layout
 
