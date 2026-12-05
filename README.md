@@ -8,7 +8,7 @@ A document Q&A assistant that runs entirely on a normal office laptop: no GPU, n
 
 ![The chat page](docs/chat.png)
 
-<sub>A real run on the bundled sample documents: phi4-mini through Ollama on a CPU-only Google Colab machine, answers unedited. Each answer names its source file, and the passages it was based on can be expanded underneath.</sub>
+<sub>A real run on the bundled sample documents: phi4-mini through Ollama on a Google Colab GPU runtime, answers unedited. Each answer names its source file, and the passages it was based on can be expanded underneath. The GPU is why the timings are well under a second; on the CPU-only laptops the assistant was built for, the first words arrive within a few seconds and the full answer streams in after that.</sub>
 
 ## Background
 
@@ -108,7 +108,7 @@ python -m eval.run_eval --show-misses    # list the questions each mode got wron
 python -m eval.run_eval --modes keyword  # no model download needed
 ```
 
-It reports hit@1, hit@k and mean reciprocal rank for each mode as a Markdown table. The keyword-only run also runs in CI with `--min-hit-at-k 0.9`, so a change that breaks chunking or tokenisation fails the build.
+It reports hit@1, hit@k and mean reciprocal rank for each mode as a Markdown table. CI runs it twice with `--min-hit-at-k 0.9`: the keyword-only mode in the test job, and all three modes inside the Docker image with networking switched off, on the same embedding model the app uses. A change that hurts chunking, tokenisation or retrieval fails the build.
 
 Results on the sample set (30 questions, 32 chunks, top 4, `all-MiniLM-L6-v2` embeddings):
 

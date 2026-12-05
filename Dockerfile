@@ -17,6 +17,8 @@ RUN python -c "from sentence_transformers import SentenceTransformer; SentenceTr
 
 COPY app ./app
 COPY sample_data ./sample_data
+# The retrieval benchmark, so it can run inside the image with the baked-in embedding model
+COPY eval ./eval
 
 EXPOSE 8000
 CMD ["sh", "-c", "python -m app.indexer && uvicorn app.server:app --host 0.0.0.0 --port 8000"]
