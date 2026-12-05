@@ -96,7 +96,7 @@ There is no login, so the server only listens on localhost (`launch.bat` binds t
 
 ## Evaluating retrieval
 
-`eval/questions.jsonl` has 30 questions about the sample documents, each with the file and a short phrase the correct passage must contain. Six of them are tagged `exact` because the question itself contains a figure, acronym or committee name taken from the documents ("Who can approve a purchase worth 250,000?"), which is where vector search is weakest, and the script reports hit@k for those separately. Counting a hit only when the retrieved chunk contains the answer phrase is much stricter than "found the right document", which would be meaningless with four files.
+`eval/questions.jsonl` has 30 questions about the sample documents, each with the file and a short phrase the correct passage must contain. Six of them are tagged `exact` because the question itself contains a figure, acronym or committee name taken from the documents ("Who can approve a purchase worth 250,000?"), which is where vector search is expected to be weakest, and the script reports hit@k for those separately. Counting a hit only when the retrieved chunk contains the answer phrase is much stricter than "found the right document", which would be meaningless with four files.
 
 ```bash
 python -m eval.run_eval                  # keyword vs vector vs hybrid, top 4
@@ -104,13 +104,23 @@ python -m eval.run_eval --show-misses    # list the questions each mode got wron
 python -m eval.run_eval --modes keyword  # no model download needed
 ```
 
-It reports hit@1, hit@k and mean reciprocal rank for each mode as a Markdown table. The keyword-only run also runs in CI with `--min-hit-at-k 0.9`, so a change that breaks chunking or tokenisation fails the build. Its current result on the sample set (30 questions, 32 chunks, top 4):
+It reports hit@1, hit@k and mean reciprocal rank for each mode as a Markdown table. The keyword-only run also runs in CI with `--min-hit-at-k 0.9`, so a change that breaks chunking or tokenisation fails the build.
+
+Results on the sample set (30 questions, 32 chunks, top 4, `all-MiniLM-L6-v2` embeddings):
 
 | Retrieval | hit@1 | hit@4 | MRR |
 |---|---|---|---|
 | BM25 only | 93% | 100% | 0.96 |
+| Vector only | 83% | 93% | 0.88 |
+| Hybrid (RRF) | 90% | 100% | 0.94 |
 
-The vector and hybrid rows need the embedding model, so they come from running the full command locally.
+| Retrieval | hit@4, exact-term questions (6) | hit@4, paraphrased questions (24) |
+|---|---|---|
+| BM25 only | 100% | 100% |
+| Vector only | 100% | 92% |
+| Hybrid (RRF) | 100% | 100% |
+
+Vector search missed two questions: "Which safeguarding level do clinical staff need?" and "How quickly must a serious incident be reported?". In both, the passage that answers the question shares a short, specific term with it ("Level 3", "serious incident") but little else, which BM25 picks up and embeddings don't. Hybrid retrieval gets all 30 into the top four. BM25 on its own also does well here because the questions and documents share vocabulary; a bigger, messier document set with more paraphrasing is where the vector side should earn its place.
 
 ## Project layout
 
